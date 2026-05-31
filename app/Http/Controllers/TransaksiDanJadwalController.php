@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\RamadhanHelper;
 use App\Http\Resources\TransaksiDanJadwalResource;
 use App\Models\AuditLog;
 use App\Models\TransaksiDanJadwal;
@@ -47,7 +48,10 @@ class TransaksiDanJadwalController extends Controller
             default => 'Transaksi/Index',
         };
 
-        return inertia($view, ['transaksi' => $transaksi]);
+        return inertia($view, [
+            'transaksi' => $transaksi,
+            'filters' => $request->only(['status_booking', 'tanggal_masehi', 'tahun_periode']),
+        ]);
     }
 
     public function show(Request $request, TransaksiDanJadwal $transaksiDanJadwal)
@@ -101,11 +105,18 @@ class TransaksiDanJadwalController extends Controller
                 $q->where('user_id', $user->id)
                   ->orWhereIn('status_booking', ['pending', 'reserved', 'lunas']);
             })
-            ->get(['id', 'tanggal_masehi', 'waktu_makan', 'status_booking', 'user_id', 'invoice_code']);
+            ->get(['id', 'tanggal_masehi', 'waktu_makan', 'status_booking', 'user_id', 'invoice_code', 'nominal_dana', 'bukti_transfer']);
+
+        $anggaranPerSlot = RamadhanHelper::calculateAnggaranPerSlot();
+        $jumlahPorsi = RamadhanHelper::countActiveSecurity();
+        $hargaPerPorsi = RamadhanHelper::getNominalPerPorsi();
 
         return inertia('Warga/Kalender', [
             'bookings' => $bookings,
             'tahunPeriode' => $tahunPeriode,
+            'anggaranPerSlot' => $anggaranPerSlot,
+            'jumlahPorsi' => $jumlahPorsi,
+            'hargaPerPorsi' => $hargaPerPorsi,
         ]);
     }
 
@@ -115,52 +126,57 @@ class TransaksiDanJadwalController extends Controller
 
         $request->validate([
             'tanggal_masehi' => 'required|date',
-            'waktu_makan' => 'required|in:sahur,buka_puasa',
+            'sahur' => 'boolean',
+            'buka_puasa' => 'boolean',
             'metode_bayar' => 'required|in:instant,komitmen',
             'alasan_komitmen' => 'required_if:metode_bayar,komitmen|nullable|string',
         ]);
 
-        $existingLock = TransaksiDanJadwal::where('user_id', $user->id)
-            ->whereIn('status_booking', ['pending', 'reserved'])
-            ->first();
+        $waktuList = [];
+        if ($request->boolean('sahur')) $waktuList[] = 'sahur';
+        if ($request->boolean('buka_puasa')) $waktuList[] = 'buka_puasa';
 
-        if ($existingLock) {
-            return back()->withErrors([
-                'error' => 'Anda masih memiliki transaksi berstatus ' . $existingLock->status_booking .
-                    ' (#' . $existingLock->invoice_code . '). Selesaikan terlebih dahulu.'
-            ]);
+        if (empty($waktuList)) {
+            return back()->withErrors(['error' => 'Pilih minimal satu waktu makan.']);
         }
-
-        $slotTerisi = TransaksiDanJadwal::where('tanggal_masehi', $request->tanggal_masehi)
-            ->where('waktu_makan', $request->waktu_makan)
-            ->whereIn('status_booking', ['pending', 'reserved', 'lunas'])
-            ->exists();
-
-        if ($slotTerisi) {
-            return back()->withErrors(['error' => 'Slot ini sudah dipesan warga lain.']);
-        }
-
-        $nominal = $request->metode_bayar === 'instant' ? 35000 : 35000;
-
+        $nominal = RamadhanHelper::calculateAnggaranPerSlot();
         $expiredAt = $request->metode_bayar === 'instant'
             ? now()->addMinutes(30)
             : now()->addDay();
+        $statusBooking = $request->metode_bayar === 'instant' ? 'pending' : 'reserved';
 
-        $transaksi = TransaksiDanJadwal::create([
-            'invoice_code' => $this->generateInvoiceCode(),
-            'user_id' => $user->id,
-            'tanggal_masehi' => $request->tanggal_masehi,
-            'waktu_makan' => $request->waktu_makan,
-            'nominal_dana' => $nominal,
-            'metode_bayar' => $request->metode_bayar,
-            'status_booking' => $request->metode_bayar === 'instant' ? 'pending' : 'reserved',
-            'alasan_komitmen' => $request->alasan_komitmen,
-            'booking_expired_at' => $expiredAt,
-            'tahun_periode' => '2027',
-        ]);
+        $created = [];
+
+        foreach ($waktuList as $waktu) {
+            $slotTerisi = TransaksiDanJadwal::where('tanggal_masehi', $request->tanggal_masehi)
+                ->where('waktu_makan', $waktu)
+                ->whereIn('status_booking', ['pending', 'reserved', 'lunas'])
+                ->exists();
+
+            if ($slotTerisi) {
+                return back()->withErrors(['error' => "Slot {$waktu} tanggal ini sudah dipesan warga lain."]);
+            }
+
+            $transaksi = TransaksiDanJadwal::create([
+                'invoice_code' => $this->generateInvoiceCode(),
+                'user_id' => $user->id,
+                'tanggal_masehi' => $request->tanggal_masehi,
+                'waktu_makan' => $waktu,
+                'nominal_dana' => $nominal,
+                'metode_bayar' => $request->metode_bayar,
+                'status_booking' => $statusBooking,
+                'alasan_komitmen' => $request->alasan_komitmen,
+                'booking_expired_at' => $expiredAt,
+                'tahun_periode' => '2027',
+            ]);
+
+            $created[] = $transaksi;
+        }
+
+        $codes = collect($created)->pluck('invoice_code')->implode(', ');
 
         return redirect()->route('warga.kalender')
-            ->with('success', 'Slot berhasil dipesan! Kode: ' . $transaksi->invoice_code);
+            ->with('success', "Slot berhasil dipesan! Kode: {$codes}");
     }
 
     public function konfirmasiTerima(Request $request, TransaksiDanJadwal $transaksiDanJadwal)
@@ -210,6 +226,28 @@ class TransaksiDanJadwalController extends Controller
         ]);
 
         return back()->with('success', "Status logistik {$transaksiDanJadwal->invoice_code} diubah.");
+    }
+
+    public function verifikasiPembayaran(Request $request, TransaksiDanJadwal $transaksiDanJadwal)
+    {
+        $before = $transaksiDanJadwal->toArray();
+        $transaksiDanJadwal->update([
+            'status_booking' => 'lunas',
+            'dikonfirmasi_oleh' => $request->user()->id,
+        ]);
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'aksi' => 'verifikasi_pembayaran',
+            'target_tabel' => 'transaksi_dan_jadwal',
+            'target_id' => $transaksiDanJadwal->id,
+            'data_sebelumnya' => $before,
+            'data_sesudahnya' => $transaksiDanJadwal->fresh()->toArray(),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back()->with('success', "Pembayaran {$transaksiDanJadwal->invoice_code} diverifikasi.");
     }
 
     private function generateInvoiceCode(): string

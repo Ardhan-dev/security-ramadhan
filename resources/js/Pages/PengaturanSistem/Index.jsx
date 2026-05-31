@@ -3,6 +3,7 @@ import { Head, useForm, router } from '@inertiajs/react';
 import PrimaryButton from '@/Components/PrimaryButton';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
+import { useState } from 'react';
 
 export default function PengaturanSistemIndex({ settings }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -11,10 +12,29 @@ export default function PengaturanSistemIndex({ settings }) {
         keterangan: '',
     });
 
+    const [editingId, setEditingId] = useState(null);
+    const [editForm, setEditForm] = useState({ value: '', keterangan: '' });
+
     const submit = (e) => {
         e.preventDefault();
         post(route('admin.pengaturan-sistem.store'), {
             onSuccess: () => reset(),
+        });
+    };
+
+    const startEdit = (setting) => {
+        setEditingId(setting.id);
+        setEditForm({ value: setting.value, keterangan: setting.keterangan || '' });
+    };
+
+    const cancelEdit = () => {
+        setEditingId(null);
+        setEditForm({ value: '', keterangan: '' });
+    };
+
+    const saveEdit = (id) => {
+        router.put(route('admin.pengaturan-sistem.update', id), editForm, {
+            onSuccess: () => cancelEdit(),
         });
     };
 
@@ -61,19 +81,64 @@ export default function PengaturanSistemIndex({ settings }) {
                                 {settings.map((setting) => (
                                     <tr key={setting.id} className="hover:bg-gray-50">
                                         <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900">{setting.key}</td>
-                                        <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">{setting.value}</td>
-                                        <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">{setting.keterangan || '-'}</td>
+                                        <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
+                                            {editingId === setting.id ? (
+                                                <TextInput
+                                                    value={editForm.value}
+                                                    onChange={(e) => setEditForm({ ...editForm, value: e.target.value })}
+                                                    className="w-full"
+                                                />
+                                            ) : (
+                                                setting.value
+                                            )}
+                                        </td>
+                                        <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
+                                            {editingId === setting.id ? (
+                                                <TextInput
+                                                    value={editForm.keterangan}
+                                                    onChange={(e) => setEditForm({ ...editForm, keterangan: e.target.value })}
+                                                    className="w-full"
+                                                />
+                                            ) : (
+                                                setting.keterangan || '-'
+                                            )}
+                                        </td>
                                         <td className="whitespace-nowrap px-6 py-4 text-sm">
-                                            <button
-                                                onClick={() => {
-                                                    if (confirm('Hapus pengaturan ini?')) {
-                                                        router.delete(route('admin.pengaturan-sistem.destroy', setting.id));
-                                                    }
-                                                }}
-                                                className="text-red-600 hover:text-red-900"
-                                            >
-                                                Hapus
-                                            </button>
+                                            {editingId === setting.id ? (
+                                                <>
+                                                    <button
+                                                        onClick={() => saveEdit(setting.id)}
+                                                        className="mr-2 text-green-600 hover:text-green-900 font-medium"
+                                                    >
+                                                        Simpan
+                                                    </button>
+                                                    <button
+                                                        onClick={cancelEdit}
+                                                        className="text-gray-600 hover:text-gray-900"
+                                                    >
+                                                        Batal
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <button
+                                                        onClick={() => startEdit(setting)}
+                                                        className="mr-3 text-indigo-600 hover:text-indigo-900"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (confirm('Hapus pengaturan ini?')) {
+                                                                router.delete(route('admin.pengaturan-sistem.destroy', setting.id));
+                                                            }
+                                                        }}
+                                                        className="text-red-600 hover:text-red-900"
+                                                    >
+                                                        Hapus
+                                                    </button>
+                                                </>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateMasterPosSecurityRequest;
 use App\Http\Resources\MasterPosSecurityResource;
 use App\Models\AuditLog;
 use App\Models\MasterPosSecurity;
+use App\Models\PengaturanSistem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -25,7 +26,10 @@ class MasterPosSecurityController extends Controller
 
         $data = $query->latest()->paginate(20);
 
-        return inertia('MasterPosSecurity/Index', ['masterPos' => $data]);
+        return inertia('MasterPosSecurity/Index', [
+            'masterPos' => $data,
+            'mapEnabled' => PengaturanSistem::getValue('map_enabled', '0') === '1',
+        ]);
     }
 
     public function show(MasterPosSecurity $masterPosSecurity)

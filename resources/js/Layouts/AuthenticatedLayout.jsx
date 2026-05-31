@@ -23,21 +23,23 @@ export default function AuthenticatedLayout({ header, children }) {
             links.push({ href: route('admin.pengaturan-sistem.index'), label: 'Pengaturan', routeName: 'admin.pengaturan-sistem.*' });
             links.push({ href: route('keuangan.transaksi.index'), label: 'Transaksi', routeName: 'keuangan.transaksi.*' });
             links.push({ href: route('sumbangan.index'), label: 'Sumbangan', routeName: 'sumbangan.*' });
+            links.push({ href: route('logistik.kalender'), label: 'Kalender Logistik', routeName: 'logistik.kalender' });
         }
 
         if (user.role === 'admin_keuangan') {
             links.push({ href: route('keuangan.transaksi.index'), label: 'Transaksi', routeName: 'keuangan.transaksi.*' });
             links.push({ href: route('sumbangan.index'), label: 'Sumbangan', routeName: 'sumbangan.*' });
+            links.push({ href: route('logistik.kalender'), label: 'Kalender Logistik', routeName: 'logistik.kalender' });
         }
 
         if (user.role === 'security') {
-            links.push({ href: route('security.jadwal'), label: 'Jadwal', routeName: 'security.jadwal' });
-            links.push({ href: route('sumbangan.index'), label: 'Sumbangan', routeName: 'sumbangan.*' });
+            links.push({ href: route('security.jadwal'), label: 'Logistik', routeName: 'security.jadwal' });
+            links.push({ href: route('logistik.kalender'), label: 'Kalender', routeName: 'logistik.kalender' });
         }
 
         if (user.role === 'cook') {
-            links.push({ href: route('cook.produksi'), label: 'Produksi', routeName: 'cook.produksi' });
-            links.push({ href: route('sumbangan.index'), label: 'Sumbangan', routeName: 'sumbangan.*' });
+            links.push({ href: route('cook.produksi'), label: 'Logistik', routeName: 'cook.produksi' });
+            links.push({ href: route('logistik.kalender'), label: 'Kalender', routeName: 'logistik.kalender' });
         }
 
         if (user.role === 'warga') {

@@ -5,6 +5,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import MapPicker from '@/Components/MapPicker';
 
 export default function MasterPosSecurityEdit({ masterPosSecurity }) {
     const { data, setData, put, processing, errors } = useForm({
@@ -16,7 +17,7 @@ export default function MasterPosSecurityEdit({ masterPosSecurity }) {
 
     const submit = (e) => {
         e.preventDefault();
-        put(route('admin.master-pos.update', masterPosSecurity.id));
+        put(`/admin/master-pos/${masterPosSecurity.id}`);
     };
 
     return (
@@ -26,7 +27,7 @@ export default function MasterPosSecurityEdit({ masterPosSecurity }) {
             <Head title="Edit Pos Security" />
 
             <div className="py-12">
-                <div className="mx-auto max-w-2xl sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-4xl sm:px-6 lg:px-8">
                     <div className="bg-white p-6 shadow-sm sm:rounded-lg">
                         <form onSubmit={submit} className="space-y-6">
                             <div>
@@ -36,14 +37,14 @@ export default function MasterPosSecurityEdit({ masterPosSecurity }) {
                             </div>
 
                             <div>
-                                <InputLabel value="Latitude" />
-                                <TextInput value={data.latitude} onChange={(e) => setData('latitude', e.target.value)} className="mt-1 w-full" />
+                                <InputLabel value="Pilih Lokasi di Peta" />
+                                <MapPicker
+                                    latitude={data.latitude}
+                                    longitude={data.longitude}
+                                    onLatChange={(v) => setData('latitude', v)}
+                                    onLngChange={(v) => setData('longitude', v)}
+                                />
                                 <InputError message={errors.latitude} />
-                            </div>
-
-                            <div>
-                                <InputLabel value="Longitude" />
-                                <TextInput value={data.longitude} onChange={(e) => setData('longitude', e.target.value)} className="mt-1 w-full" />
                                 <InputError message={errors.longitude} />
                             </div>
 

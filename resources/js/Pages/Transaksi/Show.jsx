@@ -42,6 +42,10 @@ export default function TransaksiShow({ transaksi }) {
                                 <p className="text-gray-900">{transaksi.user?.name || '-'}</p>
                             </div>
                             <div>
+                                <span className="text-sm font-medium text-gray-500">Alamat</span>
+                                <p className="text-gray-900">{transaksi.user?.alamat_blok_no || '-'} {transaksi.user?.rt_asal ? `(${transaksi.user.rt_asal})` : ''}</p>
+                            </div>
+                            <div>
                                 <span className="text-sm font-medium text-gray-500">Tanggal</span>
                                 <p className="text-gray-900">{transaksi.tanggal_masehi}</p>
                             </div>
@@ -51,7 +55,7 @@ export default function TransaksiShow({ transaksi }) {
                             </div>
                             <div>
                                 <span className="text-sm font-medium text-gray-500">Nominal Dana</span>
-                                <p className="text-gray-900">Rp {Number(transaksi.nominal_dana).toLocaleString()}</p>
+                                <p className="text-gray-900">Rp {Number(transaksi.nominal_dana).toLocaleString('id-ID')}</p>
                             </div>
                             <div>
                                 <span className="text-sm font-medium text-gray-500">Metode Bayar</span>

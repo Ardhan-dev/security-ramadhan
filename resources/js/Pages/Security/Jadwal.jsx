@@ -53,7 +53,6 @@ export default function SecurityJadwal({ transaksi }) {
                                 <div className="mb-3 space-y-1 text-sm">
                                     <div><span className="font-medium">Warga:</span> {t.user?.name || '-'}</div>
                                     <div><span className="font-medium">Alamat:</span> {t.user?.alamat_blok_no || '-'}</div>
-                                    <div><span className="font-medium">Nominal:</span> Rp {Number(t.nominal_dana).toLocaleString()}</div>
                                     <div>
                                         <span className="font-medium">Status:</span>{' '}
                                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${

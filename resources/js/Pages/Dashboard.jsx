@@ -12,6 +12,7 @@ const roleConfig = {
             { href: route('keuangan.transaksi.index'), label: 'Semua Transaksi', color: 'bg-green-500' },
             { href: route('sumbangan.index'), label: 'Sumbangan', color: 'bg-pink-500' },
             { href: route('admin.pengaturan-sistem.index'), label: 'Pengaturan Sistem', color: 'bg-gray-500' },
+            { href: route('logistik.kalender'), label: 'Kalender Logistik', color: 'bg-indigo-500' },
         ],
     },
     admin_keuangan: {
@@ -24,15 +25,15 @@ const roleConfig = {
     security: {
         title: 'Dashboard Danru Security',
         links: [
-            { href: route('security.jadwal'), label: 'Jadwal Hari Ini', color: 'bg-yellow-500' },
-            { href: route('sumbangan.index'), label: 'Sumbangan', color: 'bg-pink-500' },
+            { href: route('security.jadwal'), label: 'Logistik Hari Ini', color: 'bg-yellow-500' },
+            { href: route('logistik.kalender'), label: 'Kalender Logistik', color: 'bg-indigo-500' },
         ],
     },
     cook: {
         title: 'Dashboard Tim Konsumsi',
         links: [
-            { href: route('cook.produksi'), label: 'Produksi Dapur', color: 'bg-orange-500' },
-            { href: route('sumbangan.index'), label: 'Sumbangan', color: 'bg-pink-500' },
+            { href: route('cook.produksi'), label: 'Logistik Hari Ini', color: 'bg-orange-500' },
+            { href: route('logistik.kalender'), label: 'Kalender Logistik', color: 'bg-indigo-500' },
         ],
     },
     warga: {
@@ -44,12 +45,19 @@ const roleConfig = {
     },
 };
 
+function formatRupiah(n) {
+    return new Intl.NumberFormat('id-ID').format(n);
+}
+
 const statCards = (stats) => {
     if (!stats) return [];
-    return Object.entries(stats).map(([key, value]) => ({
-        label: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-        value,
-    }));
+    return Object.entries(stats).map(([key, value]) => {
+        const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const display = key === 'total_dana'
+            ? `Rp ${formatRupiah(value)}`
+            : String(value);
+        return { label, value: display };
+    });
 };
 
 export default function Dashboard() {
